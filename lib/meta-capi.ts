@@ -14,6 +14,12 @@ function sha256(value: string) {
     .digest("hex");
 }
 
+/** Meta wants digits with the country code: 01XXXXXXXXX becomes 8801XXXXXXXXX. */
+function toMetaPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return /^01\d{9}$/.test(digits) ? `88${digits}` : digits;
+}
+
 type UserData = {
   email?: string;
   phone?: string;
@@ -51,8 +57,7 @@ export async function sendCapiEvent(event: CapiEvent) {
   // IP, user agent, fbp, fbc, and external_id are sent as-is (external_id is hashed too).
   const hashedUserData: Record<string, string> = {};
   if (userData.email) hashedUserData.em = sha256(userData.email);
-  if (userData.phone)
-    hashedUserData.ph = sha256(userData.phone.replace(/[^\d]/g, ""));
+  if (userData.phone) hashedUserData.ph = sha256(toMetaPhone(userData.phone));
   if (userData.firstName) hashedUserData.fn = sha256(userData.firstName);
   if (userData.lastName) hashedUserData.ln = sha256(userData.lastName);
   if (userData.externalId)
@@ -63,6 +68,8 @@ export async function sendCapiEvent(event: CapiEvent) {
     hashedUserData.client_user_agent = userData.clientUserAgent;
   if (userData.fbp) hashedUserData.fbp = userData.fbp;
   if (userData.fbc) hashedUserData.fbc = userData.fbc;
+  // The shop only sells inside Bangladesh.
+  hashedUserData.country = sha256("bd");
 
   const payload = {
     data: [

@@ -1,38 +1,36 @@
 "use client";
 
+import {
+  getCookie,
+  getFbc,
+  getFbq,
+  getSavedPhone,
+  getVisitorId,
+} from "@/lib/meta-pixel-client";
+
 function generateEventId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function getCookie(name: string) {
-  const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
-  return match ? match[2] : undefined;
-}
-
 type TrackOptions = {
   eventName: string; // "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase" | ...
   customData?: Record<string, unknown>; // { value, currency, content_ids, content_type, ... }
-  userData?: { email?: string; phone?: string; externalId?: string };
 };
 
 // Call this from product pages, add-to-cart handlers, checkout, order confirmation, etc.
 // It fires the browser pixel AND the server-side CAPI call with the SAME event_id,
 // which tells Meta to deduplicate the two into a single event.
-export async function trackEvent({
-  eventName,
-  customData,
-  userData,
-}: TrackOptions) {
+export async function trackEvent({ eventName, customData }: TrackOptions) {
   if (process.env.NEXT_PUBLIC_ENVIRONMENT !== "production") {
     return;
   }
   const eventId = generateEventId();
 
-  if (typeof window !== "undefined" && window.fbq) {
-    window.fbq?.("track", eventName, customData, { eventID: eventId });
-  }
+  getFbq()?.("track", eventName, customData, { eventID: eventId });
+
+  const phone = getSavedPhone();
 
   fetch("/api/capi", {
     method: "POST",
@@ -41,9 +39,12 @@ export async function trackEvent({
       eventName,
       eventId,
       customData,
-      userData,
+      userData: {
+        externalId: getVisitorId(),
+        ...(phone ? { phone } : {}),
+      },
       fbp: getCookie("_fbp"),
-      fbc: getCookie("_fbc"),
+      fbc: getFbc(),
       eventSourceUrl: window.location.href,
     }),
   }).catch((err) => console.error("CAPI dispatch failed", err));

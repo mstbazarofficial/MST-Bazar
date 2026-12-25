@@ -1,52 +1,34 @@
 "use client";
 
+import { getFbc, getFbq } from "@/lib/meta-pixel-client";
 import { usePathname, useSearchParams } from "next/navigation";
-import Script from "next/script";
 import { useEffect } from "react";
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID;
 
-// Mount ONCE in app/layout.tsx, inside <body>. Handles the base script,
-// the first PageView, AND re-firing PageView on every client-side route
-// change (Next.js Link navigation doesn't reload the page, so without this
-// only your very first page load would ever get counted).
+// Mount ONCE in the main layout. Loads the pixel (with advanced matching, see
+// lib/meta-pixel-client.ts) and fires PageView on the first load and on every
+// client-side route change, which Next.js Link navigation would otherwise miss.
 export default function MetaPixel() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.fbq) {
-      window.fbq?.("track", "PageView");
-    }
+    getFbc(); // store ?fbclid= as _fbc before anything else reads it
+    getFbq()?.("track", "PageView");
   }, [pathname, searchParams]);
 
   if (!PIXEL_ID) return null;
 
   return (
-    <>
-      <Script id="meta-pixel-base" strategy="afterInteractive">
-        {`
-          !function(f,b,e,v,n,t,s)
-          {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-          n.queue=[];t=b.createElement(e);t.async=!0;
-          t.src=v;s=b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t,s)}(window, document,'script',
-          'https://connect.facebook.net/en_US/fbevents.js');
-          fbq('init', '${PIXEL_ID}');
-          fbq('track', 'PageView');
-        `}
-      </Script>
-      <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: "none" }}
-          src={`https://www.facebook.com/tr?id=${PIXEL_ID}&ev=PageView&noscript=1`}
-          alt=""
-        />
-      </noscript>
-    </>
+    <noscript>
+      <img
+        height="1"
+        width="1"
+        style={{ display: "none" }}
+        src={`https://www.facebook.com/tr?id=${PIXEL_ID}&ev=PageView&noscript=1`}
+        alt=""
+      />
+    </noscript>
   );
 }

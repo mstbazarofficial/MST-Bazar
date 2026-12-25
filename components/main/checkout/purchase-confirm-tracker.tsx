@@ -1,5 +1,6 @@
 // app/order-confirmation/[id]/purchase-confirm-tracker.tsx
 "use client";
+import { getFbq } from "@/lib/meta-pixel-client";
 import { useEffect } from "react";
 
 export function PurchaseConfirmTracker({
@@ -14,14 +15,15 @@ export function PurchaseConfirmTracker({
   items: { id: string; qty: number }[];
 }) {
   useEffect(() => {
-    if (typeof window === "undefined" || !window.fbq) return;
+    const fbq = getFbq();
+    if (!fbq) return;
 
     // The success page can be refreshed, but a purchase only counts once.
     const trackedKey = `purchase_tracked_${orderId}`;
     if (sessionStorage.getItem(trackedKey)) return;
     sessionStorage.setItem(trackedKey, "1");
 
-    window.fbq?.(
+    fbq(
       "track",
       "Purchase",
       {

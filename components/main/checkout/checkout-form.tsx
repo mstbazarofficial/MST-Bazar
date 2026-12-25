@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useCart } from "@/context/cart-provider";
 import { authClient } from "@/lib/auth-client"; // Better Auth client import
+import { rememberCustomerPhone } from "@/lib/meta-pixel-client";
 import {
   checkoutDefaultValues,
   checkoutFormSchema,
@@ -178,6 +179,7 @@ export function CheckoutForm() {
             quantity: item.quantity,
           })),
         });
+        rememberCustomerPhone(values.phone);
         setIsPlaced(true);
         clearCart();
         router.replace("/checkout/success");

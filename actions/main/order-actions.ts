@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth"; // your better-auth server instance
 import { prisma } from "@/lib/prisma"; // your Prisma client singleton
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 
@@ -27,6 +27,7 @@ import {
 
 // Import your email utility function
 import { sendCapiEvent } from "@/lib/meta-capi";
+import { VISITOR_ID_COOKIE } from "@/constants/meta-pixel";
 import { claimPromoCode, PromoCodeError } from "@/lib/promo-code";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendOrderConfirmationEmail } from "@/utils/mail-presets";
@@ -271,10 +272,25 @@ export async function placeOrder(
   if (process.env.NEXT_PUBLIC_ENVIRONMENT === "production") {
     const {
       orderId: placedOrderId,
-      id: placedOrderDbId,
       discount,
       promoCode: placedPromoCode,
     } = order;
+
+    // Read now: request data isn't available inside after().
+    const cookieStore = await cookies();
+    const clientIp = getClientIp(requestHeaders);
+    const [firstName, ...otherNames] = customer.fullName.split(/\s+/);
+    const capiUserData = {
+      email: customer.email || undefined,
+      phone: customer.phone,
+      firstName,
+      lastName: otherNames.join(" ") || undefined,
+      externalId: cookieStore.get(VISITOR_ID_COOKIE)?.value,
+      clientIpAddress: clientIp === "unknown" ? undefined : clientIp,
+      clientUserAgent: requestHeaders.get("user-agent") ?? undefined,
+      fbp: cookieStore.get("_fbp")?.value,
+      fbc: cookieStore.get("_fbc")?.value,
+    };
 
     after(async () => {
       const results = await Promise.allSettled([
@@ -295,11 +311,7 @@ export async function placeOrder(
           eventName: "Purchase",
           eventId,
           actionSource: "website",
-          userData: {
-            email: customer.email,
-            phone: customer.phone,
-            externalId: placedOrderDbId,
-          },
+          userData: capiUserData,
           customData: {
             value: orderTotal,
             currency: "BDT",

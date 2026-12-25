@@ -5,7 +5,7 @@ import {
 } from "@/lib/dhaka-time";
 
 export interface FinancePeriodFilters {
-  period?: string; // "this-month", "last-month", "month", "year" or "custom"
+  period?: string; // "this-month", "last-month", "last-3-months", "last-6-months", "last-12-months", "month", "year" or "custom"
   month?: string; // "YYYY-MM", for the "month" period
   year?: string; // "YYYY", for the "year" period
   from?: string; // "YYYY-MM-DD", for the "custom" period
@@ -29,10 +29,25 @@ function getMonthValue(monthsAgo: number) {
     .slice(0, 7);
 }
 
+/** How many calendar months, this month included, each "last N months" period covers. */
+const RECENT_MONTH_PERIODS: Record<string, number> = {
+  "last-3-months": 3,
+  "last-6-months": 6,
+  "last-12-months": 12,
+};
+
 /** The instants a period covers. Incomplete filters fall back to this month. */
 export function resolveFinancePeriod(filters: FinancePeriodFilters) {
   if (filters.period === "last-month") {
     return getDhakaMonthRange(getMonthValue(1))!;
+  }
+
+  const recentMonths = RECENT_MONTH_PERIODS[filters.period ?? ""];
+  if (recentMonths) {
+    return {
+      gte: getDhakaMonthRange(getMonthValue(recentMonths - 1))!.gte,
+      lt: getDhakaMonthRange(getMonthValue(0))!.lt,
+    };
   }
 
   if (filters.period === "month") {

@@ -10,6 +10,9 @@ import { useMemo } from "react";
 const PERIOD_OPTIONS = [
   { value: "this-month", label: "This month" },
   { value: "last-month", label: "Last month" },
+  { value: "last-3-months", label: "Last 3 months" },
+  { value: "last-6-months", label: "Last 6 months" },
+  { value: "last-12-months", label: "Last 12 months" },
   { value: "month", label: "Choose a month" },
   { value: "year", label: "Year" },
   { value: "custom", label: "Custom dates" },

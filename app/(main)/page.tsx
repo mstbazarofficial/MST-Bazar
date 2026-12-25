@@ -1,6 +1,11 @@
 import { CategorySection } from "@/components/main/home/category-section";
 import { HeroSection2 } from "@/components/main/home/hero-section-2";
 import { TopSellingSection } from "@/components/main/home/top-selling-section";
+import {
+  getActiveBanners,
+  getAllCategories,
+  getAllProducts,
+} from "@/lib/data/catalog";
 
 import { BestDealsSection } from "@/components/main/home/best-deal-section";
 import { ComboProductsSection } from "@/components/main/home/combo-products-section";

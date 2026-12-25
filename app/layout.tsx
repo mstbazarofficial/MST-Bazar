@@ -74,7 +74,7 @@ const structuredData = {
       url: siteUrl,
       logo: `${siteUrl}/assets/logo-vertical.png`,
       email: "mstbazarofficial@gmail.com",
-      telephone: "+8801581172773",
+      telephone: "+8801613747576",
       address: {
         "@type": "PostalAddress",
         streetAddress: "Aftab nagar, Dhaka",

@@ -7,8 +7,8 @@ export const SITE_CONFIG = {
   url: "https://www.mstbazar.com",
   ogImage: "/assets/og-image.jpg",
 
-  phone: "+8801581172773",
-  whatsapp: "+8801581172773",
+  phone: "+8801613747576",
+  whatsapp: "+8801613747576",
   email: "mstbazarofficial@gmail.com",
   address: "Aftab nagar,Dhaka",
 
